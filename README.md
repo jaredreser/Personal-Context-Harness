@@ -6,6 +6,20 @@ Imagine opening a notebook you kept fifteen years ago and finding a question you
 
 **Project status:** Early prototype. The starter code works with a folder of Markdown or plain-text notes, including an Obsidian vault or notes exported to those formats. It finds passages by keyword, shows the question, filenames, and excerpts it selected, and lets you decide whether to send them to a supported model using your API key. The broader uses described below are the design vision. Direct Apple Notes, photo, email, and calendar connections, ongoing interviews, and background research are planned capabilities.
 
+## Run the desktop prototype
+
+Download the repository with **Code → Download ZIP** and extract it, or clone it with Git. In a terminal inside the extracted folder, run the following with Python 3.10 or newer and Tkinter installed (on Windows, `py` may be your Python launcher).
+
+```sh
+python desktop.py
+```
+
+Click **Preview passages locally** to try the fictional sample without an API key. Then choose a folder of Markdown or UTF-8 text notes outside the repository. Search uses keyword overlap and displays up to five passages with their filenames.
+
+For a generated reply, install the optional client with `python -m pip install -r requirements.txt` in a virtual environment. Set the appropriate provider key in the environment that launches the app (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or `GEMINI_API_KEY`). Enter a provider-prefixed model ID available to your account, such as `anthropic/<model-id>`. Review the passages and confirm the send. The selected provider receives the question, relative filenames, and excerpts and may bill your API account. Keep private notes and keys outside the repository.
+
+For terminal-only use, try `python app.py examples "What experiment about interruption could I run?"`.
+
 ## What a harness does
 
 The harness is the software between your personal archive and the language model. You bring the material you want it to know. The harness selects the parts that bear on the conversation. The model uses those passages to answer, explain, ask, or suggest. Keeping the archive separate means that switching from a model by OpenAI to one by Anthropic or Google needn't mean introducing yourself all over again.
