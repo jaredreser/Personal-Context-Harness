@@ -1,8 +1,33 @@
 """Preview relevant local notes, then optionally ask a selected model."""
 import argparse
+from collections import Counter
 import json
 import re
 from pathlib import Path
+
+
+def best_excerpt(paragraph, terms, limit=1800):
+    """Choose a bounded window that covers the most distinct query terms."""
+    if len(paragraph) <= limit:
+        words = set(re.findall(r"\w+", paragraph.casefold()))
+        return paragraph, len(terms & words)
+
+    hits = [(m.start(), m.end(), m.group().casefold())
+            for m in re.finditer(r"\w+", paragraph) if m.group().casefold() in terms]
+    left = best_start = best_score = 0
+    counts = Counter()
+    for _, end, word in hits:
+        counts[word] += 1
+        while left < len(hits) and end - hits[left][0] > limit:
+            old = hits[left][2]
+            counts[old] -= 1
+            if not counts[old]:
+                del counts[old]
+            left += 1
+        if len(counts) > best_score:
+            best_score = len(counts)
+            best_start = max(0, end - limit, hits[left][0] - limit // 3)
+    return paragraph[best_start:best_start + limit], best_score
 
 
 def retrieve(folder, question):
@@ -17,12 +42,12 @@ def retrieve(folder, question):
         if any(part.startswith(".") for part in relative.parts):
             continue
         for index, paragraph in enumerate(path.read_text(encoding="utf-8").split("\n\n"), 1):
-            excerpt = paragraph.strip()[:1800]
-            words = set(re.findall(r"\w+", (path.stem + " " + excerpt).casefold()))
-            score = len(terms & words)
-            if score and excerpt:
+            excerpt, body_score = best_excerpt(paragraph.strip(), terms)
+            title_terms = set(re.findall(r"\w+", path.stem.casefold()))
+            score = (body_score, len(terms & title_terms))
+            if any(score) and excerpt:
                 candidates.append((score, {"source": str(relative), "paragraph": index, "text": excerpt}))
-    return [entry for _, entry in sorted(candidates, key=lambda pair: -pair[0])[:5]]
+    return [entry for _, entry in sorted(candidates, key=lambda pair: pair[0], reverse=True)[:5]]
 
 
 def ask_model(model, packet):
